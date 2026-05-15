@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สำรวจความต้องการอุปกรณ์</title>
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: #1a73e8; margin-bottom: 1.5rem; }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #444; }
+        
+        input[type="text"], input[type="number"] { 
+            width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 8px; box-sizing: border-box; transition: 0.3s;
+        }
+        input:focus { border-color: #1a73e8; outline: none; }
+
+        .radio-group { display: flex; gap: 15px; margin-top: 5px; }
+        .radio-option { 
+            flex: 1; border: 2px solid #eee; border-radius: 8px; padding: 10px; 
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s;
+        }
+        .radio-option input { margin-right: 10px; cursor: pointer; }
+        .radio-option:hover { background-color: #f8f9fa; }
+        
+        .radio-option.selected-yes { border-color: #28a745; background-color: #e8f5e9; color: #2e7d32; }
+        .radio-option.selected-no { border-color: #dc3545; background-color: #ffebee; color: #c62828; }
+
+        button { 
+            width: 100%; padding: 12px; background-color: #1a73e8; color: white; 
+            border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 10px;
+        }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #message { margin-top: 15px; text-align: center; font-size: 14px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>สำรวจอุปกรณ์</h2>
+    <form id="surveyForm">
+        <div class="form-group">
+            <label>ชื่อ-นามสกุลครู:</label>
+            <input type="text" name="name" required placeholder="เช่น ครูสมชาย ใจดี">
+        </div>
+        
+        <div class="form-group">
+            <label>ท่านมีความต้องการอุปกรณ์หรือไม่?</label>
+            <div class="radio-group">
+                <label class="radio-option" id="optYes">
+                    <input type="radio" name="status" value="ต้องการ" required onclick="updateStyle()"> ต้องการ
+                </label>
+                <label class="radio-option" id="optNo">
+                    <input type="radio" name="status" value="ไม่ต้องการ" onclick="updateStyle()"> ไม่ต้องการ
+                </label>
+            </div>
+        </div>
+
+        <div id="amountSection" class="form-group" style="display: none;">
+            <label>ระบุจำนวน (ชิ้น/ชุด):</label>
+            <input type="number" name="amount" value="0" min="0">
+        </div>
+
+        <button type="submit" id="submitBtn">ส่งข้อมูล</button>
+    </form>
+    <div id="message"></div>
+</div>
+
+<script>
+    const form = document.getElementById('surveyForm');
+    const amountSection = document.getElementById('amountSection');
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbysKo0Xu_M4kahzc_QQX_YZqabHhk-qAX3h4KASzuPObIKwu1NxenSUXME4vyItNkiBmQ/exec';
+
+    function updateStyle() {
+        const yesRadio = document.querySelector('input[value="ต้องการ"]');
+        const noRadio = document.querySelector('input[value="ไม่ต้องการ"]');
+        
+        document.getElementById('optYes').className = yesRadio.checked ? 'radio-option selected-yes' : 'radio-option';
+        document.getElementById('optNo').className = noRadio.checked ? 'radio-option selected-no' : 'radio-option';
+        
+        amountSection.style.display = yesRadio.checked ? 'block' : 'none';
+        if(noRadio.checked) form.amount.value = 0;
+    }
+
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const msg = document.getElementById('message');
+        
+        btn.disabled = true;
+        msg.style.display = 'block';
+        msg.innerText = 'กำลังส่งข้อมูล...';
+        msg.style.color = '#666';
+
+        fetch(scriptURL, { method: 'POST', body: new FormData(form)})
+            .then(response => {
+                alert('ส่งข้อมูลสำเร็จแล้ว! ขอบคุณครับ');
+                btn.disabled = false;
+                msg.innerText = 'บันทึกสำเร็จลง Google Sheets แล้ว!';
+                msg.style.color = 'green';
+                form.reset();
+                updateStyle();
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                alert('เกิดข้อผิดพลาด! กรุณาตรวจสอบการตั้งค่า Deploy ใน Apps Script');
+                btn.disabled = false;
+                msg.innerText = 'ลองใหม่อีกครั้ง';
+                msg.style.color = 'red';
+            });
+    });
+</script>
+
+</body>
+</html>
